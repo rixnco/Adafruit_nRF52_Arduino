@@ -59,6 +59,7 @@ class AdaMsg
     void     stop(void);
 
     void     prepare(void* buf, uint16_t bufsize);
+    void     cancel(void);
     int32_t  waitUntilComplete(uint32_t ms);
     bool     isWaiting(void);
 

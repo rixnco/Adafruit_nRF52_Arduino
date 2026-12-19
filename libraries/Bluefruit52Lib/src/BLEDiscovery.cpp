@@ -76,10 +76,13 @@ bool BLEDiscovery::_discoverService(uint16_t conn_handle, BLEClientService& svc,
   LOG_LV2("DISC", "[SVC] Handle start = %d", start_handle);
 
   _adamsg.prepare(&disc_svc, sizeof(disc_svc));
-  VERIFY_STATUS( sd_ble_gattc_primary_services_discover(conn_handle, start_handle, &svc.uuid._uuid), false );
+  err_t err = sd_ble_gattc_primary_services_discover(conn_handle, start_handle, &svc.uuid._uuid);
+  if ( err != ERROR_NONE ) _adamsg.cancel();
+  VERIFY_STATUS( err, false );
 
   // wait for discovery event
   int32_t bytecount = _adamsg.waitUntilComplete(BLE_DISCOVERY_TIMEOUT);
+  _adamsg.cancel(); // a late response must not be written to the buffer
 
   // timeout or has no data (due to GATT Error)
   if ( bytecount <= 0 )
@@ -122,10 +125,15 @@ uint8_t BLEDiscovery::discoverCharacteristic(uint16_t conn_handle, BLEClientChar
     memclr(disc_chr, bufsize);
     _adamsg.prepare(disc_chr, bufsize);
 
-    if( ERROR_NONE != sd_ble_gattc_characteristics_discover(conn_handle, &_hdl_range) ) break;
+    if( ERROR_NONE != sd_ble_gattc_characteristics_discover(conn_handle, &_hdl_range) )
+    {
+      _adamsg.cancel();
+      break;
+    }
 
     // wait for discovery event
     int32_t bytecount = _adamsg.waitUntilComplete(BLE_DISCOVERY_TIMEOUT);
+    _adamsg.cancel(); // a late response must not be written to the buffer
 
     // timeout or has no data (due to GATT Error)
     if ( bytecount <= 0 ) break;
@@ -187,10 +195,13 @@ uint16_t BLEDiscovery::_discoverDescriptor(uint16_t conn_handle, ble_gattc_evt_d
 
   _adamsg.prepare(disc_desc, bufsize);
 
-  VERIFY_STATUS( sd_ble_gattc_descriptors_discover(conn_handle, &hdl_range), 0 );
+  err_t err = sd_ble_gattc_descriptors_discover(conn_handle, &hdl_range);
+  if ( err != ERROR_NONE ) _adamsg.cancel();
+  VERIFY_STATUS( err, 0 );
 
   // wait for discovery event
   int32_t bytecount = _adamsg.waitUntilComplete(BLE_DISCOVERY_TIMEOUT);
+  _adamsg.cancel(); // a late response must not be written to the buffer
 
   // timeout or has no data (due to GATT Error)
   if ( bytecount <= 0 ) return 0;

@@ -187,8 +187,11 @@ uint16_t BLEClientCharacteristic::_read(uint16_t handle, void* buffer, uint16_t 
   uint16_t const max_payload = conn->getMtu() - 3;
 
   _adamsg.prepare(buffer, bufsize);
-  VERIFY_STATUS( sd_ble_gattc_read(_service->connHandle(), handle, 0), 0);
+  err_t err = sd_ble_gattc_read(_service->connHandle(), handle, 0);
+  if ( err != ERROR_NONE ) _adamsg.cancel();
+  VERIFY_STATUS( err, 0 );
   int32_t rxlen = _adamsg.waitUntilComplete( (bufsize/(max_payload-2) + 1) * BLE_GENERIC_TIMEOUT );
+  _adamsg.cancel(); // a late response must not be written to the buffer
 
   return (rxlen < 0) ? 0 : rxlen;
 }

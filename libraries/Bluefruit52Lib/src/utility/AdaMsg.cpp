@@ -69,9 +69,24 @@ void AdaMsg::stop(void)
 
 void AdaMsg::prepare(void* buf, uint16_t bufsize)
 {
+  // Forget the completion of a previous transfer that came after its timeout
+  if (!_dynamic && _sem) while ( xSemaphoreTake(_sem, 0) ) {}
+
   buffer    = (uint8_t*) buf;
   remaining = bufsize;
   xferlen   = 0;
+}
+
+/**
+ * Give up the transfer: the buffer is about to become invalid, data that
+ * still arrives must not be written to it.
+ */
+void AdaMsg::cancel(void)
+{
+  taskENTER_CRITICAL();
+  buffer    = NULL;
+  remaining = 0;
+  taskEXIT_CRITICAL();
 }
 
 /**
