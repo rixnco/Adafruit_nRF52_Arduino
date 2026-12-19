@@ -91,6 +91,7 @@ void BLEClientCharacteristic::_assign(ble_gattc_char_t* gattc_chr)
 void BLEClientCharacteristic::disconnect(void)
 {
   _chr.handle_value = BLE_GATT_HANDLE_INVALID;
+  _cccd_handle      = BLE_GATT_HANDLE_INVALID; // found again by the next discovery
 }
 
 
